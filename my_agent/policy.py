@@ -33,15 +33,20 @@ class ThompsonPolicy:
             return 0.0
         return math.sqrt(self.noise_ss / self.noise_dof)
 
-    def choose(self, rng):
+    def choose(self, rng, exploration=1.0, recheck=None):
+        """`exploration` > 1 widens every arm's posterior for this choice. `recheck`
+        may replace the draws of arms that could have changed unseen."""
         # Until there is a noise estimate, a second look at each arm is needed.
         needed = 1.0 if self.noise_dof >= self.n_arms else 2.0
         starved = np.flatnonzero(self.evidence < needed)
         if len(starved):
             return int(starved[np.argmin(self.evidence[starved])])
         variance = self.noise_ss / rng.chisquare(self.noise_dof)
-        std = np.sqrt(variance / self.evidence)
-        return int(np.argmax(rng.normal(self.mean, std)))
+        std = exploration * np.sqrt(variance / self.evidence)
+        draws = rng.normal(self.mean, std)
+        if recheck is not None:
+            draws = recheck.redraw(draws, self, rng)
+        return int(np.argmax(draws))
 
     def standardize(self, arm, reward):
         """Gap between reward and estimate in noise units, or None if unknown."""
@@ -73,6 +78,26 @@ class ThompsonPolicy:
         its post-change rewards. The others keep their estimates as a weak hint
         worth `carry_over` observations, so each is re-tried straight away.
         """
-        self.evidence = np.minimum(self.evidence, self.carry_over)
+        self.recheck_all()
         self.mean[arm] = mean
         self.evidence[arm] = count
+
+    def recheck_all(self):
+        self.evidence = np.minimum(self.evidence, self.carry_over)
+
+    def snapshot_before(self, arm, mean, count):
+        """Estimates with `arm`'s post-change rewards taken back out."""
+        old_mean, old_evidence = self.mean.copy(), self.evidence.copy()
+        left = old_evidence[arm] - count
+        if left >= 1:
+            old_mean[arm] = (old_mean[arm] * old_evidence[arm] - mean * count) / left
+            old_evidence[arm] = left
+        else:
+            old_evidence[arm] = 0.0
+        return old_mean, old_evidence
+
+    def warm_start(self, mean, evidence):
+        """Adopt a remembered regime wherever it knows more than we do."""
+        better = evidence > self.evidence
+        self.mean[better] = mean[better]
+        self.evidence[better] = evidence[better]

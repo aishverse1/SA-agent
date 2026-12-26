@@ -3,6 +3,7 @@ Benchmark agents on episodes whose ground truth is hidden from the agent.
 
     python evaluate.py                                    # random + baseline
     python evaluate.py --agent my_agent.agent:MyAgent     # add your agent
+    python evaluate.py --suite all                        # generalization scenarios
     python evaluate.py --split test --episodes 200        # final numbers only
 
 Metrics
@@ -30,8 +31,7 @@ import numpy as np
 
 from agent_interface import BaseAgent
 from baseline_agent import EpsilonGreedyNoAdaptation
-from env.hidden_markov_bandit import HiddenMarkovBanditEnv, RegimeChain
-from sandbox_env import EPISODE_LENGTH, make_sandbox_env
+from scenarios import ALL, CORE
 
 RECOVERY_WINDOW = 20
 RECOVERY_RATE = 0.8
@@ -54,16 +54,6 @@ class RandomAgent(BaseAgent):
 
     def update(self, action, reward):
         pass
-
-
-def make_stationary_env(seed):
-    """Sandbox regimes, but the starting regime never changes."""
-    regimes = make_sandbox_env().chain.regimes
-    chain = RegimeChain(regimes=regimes, transition_matrix=np.eye(len(regimes)))
-    return HiddenMarkovBanditEnv(chain, episode_length=EPISODE_LENGTH, seed=seed)
-
-
-SCENARIOS = {"sandbox": make_sandbox_env, "stationary": make_stationary_env}
 
 
 def run_episode(agent_cls, make_env, seed):
@@ -208,6 +198,8 @@ def main():
     parser.add_argument("--agent", action="append", default=[], metavar="MODULE:CLASS")
     parser.add_argument("--episodes", type=int, default=100)
     parser.add_argument("--split", choices=SPLIT_START, default="tune")
+    parser.add_argument("--suite", choices=("core", "all"), default="core",
+                        help="core = sandbox + stationary; all = every scenario")
     parser.add_argument("--json", metavar="PATH", help="also save the summary here")
     args = parser.parse_args()
     if args.episodes < 1:
@@ -218,7 +210,7 @@ def main():
     print(f"{args.episodes} episodes per scenario, {args.split} seeds")
 
     results = {}
-    for scenario, make_env in SCENARIOS.items():
+    for scenario, make_env in (ALL if args.suite == "all" else CORE).items():
         results[scenario] = {
             cls.__name__: summarize([run_episode(cls, make_env, first + i)
                                      for i in range(args.episodes)])

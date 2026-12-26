@@ -1,0 +1,70 @@
+# Roadmap
+
+Rule for every phase: tune on `tune` seeds, report on `test` seeds, and keep a change
+only if `ablation.py` shows it helps.
+
+## Done
+
+| Phase | What was built | Outcome |
+|---|---|---|
+| **0. Setup** | Environment, requirements, git repo | Demo runs |
+| **1. Evaluation** | `evaluate.py`: regret, recovery, detection, false alarms, runtime | Baseline scores to beat |
+| **2. Core agent** | Thompson Sampling, CUSUM, soft reset | About half the baseline's sandbox regret |
+| **3. Generalization tests** | `scenarios.py`: 3 and 10 arms, small and large gaps, frequent changes, rescaled rewards, an unused arm becoming best | Beats the baseline in all 9 scenarios |
+| **4. Features** | BOCPD, fingerprints, velocity, uncertainty | See below |
+| **5. Explain and plot** | `logger.py`, `plot_results.py` | Every alarm has a plain-language reason |
+
+### What we learned about each feature (tune seeds)
+
+| Feature | Finding | Decision |
+|---|---|---|
+| **Fingerprints** | Biggest win, mostly with 10 arms, large gaps and frequent changes | Keep. Likelihood matching replaced cosine similarity, which couldn't tell the sandbox regimes apart |
+| **BOCPD** | No effect at 95% confidence; helped at 80% | Keep at 80% |
+| **Uncertainty** | Extra exploration driven by U(t) cost reward; the backup alarm finds more small changes but adds false alarms | Keep the alarm, drop the exploration |
+| **Velocity** | No measurable gain at any strength tried | Keep at low strength, improve or remove in Phase 7 |
+
+## Next
+
+### Phase 6: Notice changes on unused arms
+The biggest remaining weakness: only 39% of changes are detected in that scenario.
+- Recheck unused arms on a schedule based on how often the world has been changing.
+- Spend rechecks on arms that could plausibly have become the best.
+- **Done when** regret in "quiet riser" drops clearly and "stationary" doesn't get worse.
+
+### Phase 7: Fewer false alarms, smarter velocity
+- Confirm an uncertainty alarm with a few targeted pulls before resetting.
+- Let velocity lower the detectors' alarm level during fast drift, not just add exploration.
+- **Done when** small-gap false alarms fall from 0.86 to under 0.5 per episode with no
+  loss in regret. Remove velocity if it still adds nothing.
+
+### Phase 8: New kinds of change
+- Changes in noise level, not only in average reward (chi-squared surprise score).
+- Gradual drift, where there is no single moment of change.
+- Rewards that aren't bell-shaped, such as win/lose or occasional extreme values.
+- **Done when** each has a scenario in `scenarios.py` and beats the core agent there.
+
+### Phase 9: Stronger comparisons
+- Add Discounted UCB, Sliding-Window UCB and an oracle that is told when changes happen.
+- **Done when** the README shows how close we are to the best possible result.
+
+### Phase 10: Predict changes
+- Learn how long regimes last and which one tends to follow which.
+- Use that to get more alert when a change is due and to guess the next regime.
+- **Done when** it helps on repeating patterns and does no harm on random ones.
+
+### Phase 11: Live demo
+- A page that plays an episode step by step: rewards, detector confidence, recognized
+  regimes and the agent's explanations.
+- Let viewers trigger a change themselves and watch the agent recover.
+
+### Phase 12: Real-world use
+- Try it on a real problem, such as choosing between ads, prices or service providers.
+- Package it for `pip install`, with automated tests on every push.
+
+## Suggested order
+6 → 9 → 7 → 11, then 8, 10 and 12. Phase 6 targets the biggest weakness, 9 makes the
+results more convincing, and 11 is what people will remember.
+
+## Running on a laptop
+`ablation.py` uses 2 processes and rests 20 seconds between scenarios. For a quick, cool
+check: `nice python ablation.py --episodes 30 --variants baseline core full`.
