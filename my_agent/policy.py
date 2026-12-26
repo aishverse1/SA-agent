@@ -1,0 +1,78 @@
+"""Thompson Sampling with evidence that can fade or be reset."""
+
+import math
+
+import numpy as np
+
+# Stop the noise estimate from becoming immovable, in case noise also changes.
+MAX_NOISE_EVIDENCE = 500.0
+
+
+class ThompsonPolicy:
+    """
+    Normal rewards with an unknown mean per arm and an unknown noise level shared
+    by all arms (a Normal-Inverse-Gamma model with a pooled variance).
+
+    `evidence` is how many observations each arm's estimate is worth. An arm with
+    less than one observation's worth is always pulled next, so every arm gets
+    tried at the start, after a reset, and once its estimate has gone stale.
+    """
+
+    def __init__(self, n_arms, memory, carry_over):
+        self.n_arms = n_arms
+        self.fade = 1.0 - 1.0 / memory
+        self.carry_over = carry_over
+        self.mean = np.zeros(n_arms)
+        self.evidence = np.zeros(n_arms)
+        self.noise_ss = 0.0
+        self.noise_dof = 0.0
+
+    @property
+    def noise_std(self):
+        if self.noise_dof == 0:
+            return 0.0
+        return math.sqrt(self.noise_ss / self.noise_dof)
+
+    def choose(self, rng):
+        # Until there is a noise estimate, a second look at each arm is needed.
+        needed = 1.0 if self.noise_dof >= self.n_arms else 2.0
+        starved = np.flatnonzero(self.evidence < needed)
+        if len(starved):
+            return int(starved[np.argmin(self.evidence[starved])])
+        variance = self.noise_ss / rng.chisquare(self.noise_dof)
+        std = np.sqrt(variance / self.evidence)
+        return int(np.argmax(rng.normal(self.mean, std)))
+
+    def standardize(self, arm, reward):
+        """Gap between reward and estimate in noise units, or None if unknown."""
+        if self.noise_dof < self.n_arms or self.evidence[arm] <= 0:
+            return None
+        spread = self.noise_std * math.sqrt(1.0 + 1.0 / self.evidence[arm])
+        gap = reward - self.mean[arm]
+        if spread == 0:
+            return 0.0 if gap == 0 else math.copysign(math.inf, gap)
+        return gap / spread
+
+    def update(self, arm, reward):
+        n = self.evidence[arm]
+        gap = reward - self.mean[arm]
+        if n >= 1:
+            self.noise_ss += gap * gap * n / (n + 1)
+            self.noise_dof += 1
+            if self.noise_dof > MAX_NOISE_EVIDENCE:
+                self.noise_ss *= MAX_NOISE_EVIDENCE / self.noise_dof
+                self.noise_dof = MAX_NOISE_EVIDENCE
+        # What we know about arms we are not pulling slowly goes out of date.
+        self.evidence *= self.fade
+        self.evidence[arm] = n + 1
+        self.mean[arm] += gap / (n + 1)
+
+    def soften(self, arm, mean, count):
+        """
+        Soft reset after a change was detected on `arm`. That arm restarts from
+        its post-change rewards. The others keep their estimates as a weak hint
+        worth `carry_over` observations, so each is re-tried straight away.
+        """
+        self.evidence = np.minimum(self.evidence, self.carry_over)
+        self.mean[arm] = mean
+        self.evidence[arm] = count
