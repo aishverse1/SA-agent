@@ -72,6 +72,9 @@ Fix the weaknesses found in review, one step at a time:
 | 12.5 | Add discounted UCB and sliding-window UCB to compare against | Both appear in the results |
 | 12.6 | Add a few tests and update the README with test-seed results | Tests pass, README stays within one page |
 
+**12.2 result** (100 test episodes): uneven-noise false alarms 11.85 to 0.78 and regret 510 to 368.
+The other scenarios stayed within noise, except win/lose, slightly worse (103 to 109).
+
 Then, if there is time:
 - Try it on a real problem, such as choosing between ads, prices or service providers.
 - Package it for `pip install`, with automated tests on every push.
