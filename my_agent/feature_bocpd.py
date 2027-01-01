@@ -28,6 +28,10 @@ class BocpdDetector:
         self.total = [np.zeros(1) for _ in range(self.n_arms)]
         self.confidence = np.zeros(self.n_arms)
 
+    def reset_arm(self, arm):
+        self.prob[arm], self.count[arm], self.total[arm] = np.ones(1), np.zeros(1), np.zeros(1)
+        self.confidence[arm] = 0.0
+
     def update(self, arm, reward, noise_std, center):
         """Return None, or (mean, count) of the rewards since the change.
 

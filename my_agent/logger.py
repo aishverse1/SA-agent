@@ -14,6 +14,12 @@ class EventLog:
                  f"pulls, against {before:.2f} before. Re-checking every arm.",
                  source=source, arm=arm, before=before, after=after, count=count)
 
+    def rechecked(self, step, arm, before, after, count):
+        self.add(step, "change",
+                 f"Recheck: arm {arm}, which was not in use, averaged {after:.2f} over "
+                 f"{count:.0f} rechecks, against {before:.2f} before. Updating that arm.",
+                 source="Recheck", arm=arm, before=before, after=after, count=count)
+
     def confused(self, step, value):
         self.add(step, "change",
                  f"Uncertainty: had settled on an arm but choices are now spread out "
