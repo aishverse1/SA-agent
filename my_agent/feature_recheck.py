@@ -82,12 +82,14 @@ class RecheckTracker:
         return change
 
     def redraw(self, draws, policy, rng):
-        """Replace the draws of arms that, this time, are assumed to have changed."""
+        """Raise the draws of arms that, this time, are assumed to have changed.
+        Only a change for the better matters for an arm we are not relying on."""
         suspect = rng.random(self.n_arms) < self.stale
         if not suspect.any():
             return draws
         mean, evidence = self._changed(policy)
-        return np.where(suspect, rng.normal(mean, policy.noise_std / np.sqrt(evidence)), draws)
+        changed = rng.normal(mean, policy.noise_std / np.sqrt(evidence))
+        return np.where(suspect, np.maximum(draws, changed), draws)
 
 
 def _likelihood(x, mean, var):

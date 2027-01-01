@@ -13,6 +13,7 @@ only if `ablation.py` shows it helps.
 | **3. Generalization tests** | `scenarios.py`: 3 and 10 arms, small and large gaps, frequent changes, rescaled rewards, an unused arm becoming best | Beats the baseline in all 9 scenarios |
 | **4. Features** | BOCPD, fingerprints, velocity, uncertainty | See below |
 | **5. Explain and plot** | `logger.py`, `plot_results.py` | Every alarm has a plain-language reason |
+| **6. Unused arms** | `feature_recheck.py` | Optional, off by default. When on: quiet riser regret 351 to 302, stationary unchanged at 95 (100 test episodes), but costs elsewhere |
 
 ### What we learned about each feature (tune seeds)
 
@@ -23,13 +24,15 @@ only if `ablation.py` shows it helps.
 | **Uncertainty** | Extra exploration driven by U(t) cost reward; the backup alarm finds more small changes but adds false alarms | Keep the alarm, drop the exploration |
 | **Velocity** | No measurable gain at any strength tried | Keep at low strength, improve or remove in Phase 7 |
 
-## Next
+### Phase 6 trade-off (test seeds, change in regret against recheck off)
+| Helps or neutral | Hurts |
+|---|---|
+| Quiet riser -49, random riser -9, small gaps -3, stationary 0 | 3 arms +18, 10 arms +31, large gaps +37, 50 arms +94, uneven noise +43, win/lose +10 |
 
-### Phase 6: Notice changes on unused arms
-The biggest remaining weakness: only 39% of changes are detected in that scenario.
-- Recheck unused arms on a schedule based on how often the world has been changing.
-- Spend rechecks on arms that could plausibly have become the best.
-- **Done when** regret in "quiet riser" drops clearly and "stationary" doesn't get worse.
+Sandbox, frequent switches and random riser changes are within noise. Because regret is judged
+first, recheck is **off by default**; `features=FEATURES` turns it on.
+
+## Next
 
 ### Phase 7: Fewer false alarms, smarter velocity
 - Confirm an uncertainty alarm with a few targeted pulls before resetting.
@@ -74,7 +77,7 @@ Then, if there is time:
 - Package it for `pip install`, with automated tests on every push.
 
 ## Suggested order
-6 → 9 → 7 → 11, then 8, 10 and 12. Phase 6 targets the biggest weakness, 9 makes the
+12 (review fixes) → 9 → 7 → 11, then 8 and 10. Phase 9 makes the
 results more convincing, and 11 is what people will remember.
 
 ## Running on a laptop
