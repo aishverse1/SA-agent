@@ -20,10 +20,10 @@ then compares new rewards with every stored regime and with "this is new". At 90
 confidence in a stored one, it reuses that knowledge instead of relearning it.
 
 ## Act: Thompson Sampling
-`policy.py` picks arms by sampling from what it believes about each one. After an alarm,
-old estimates become weak hints and every arm is retried. Knowledge of unused arms fades,
-so they get rechecked. **Velocity** (`feature_velocity.py`) adds exploration while
-rewards drift unusually fast.
+`policy.py` picks arms by sampling from what it believes about each one, with a noise level
+estimated per arm. After an alarm, old estimates become weak hints. A little-known arm is
+judged by how arms usually pay, so with many arms the agent need not retry every one.
+**Velocity** (`feature_velocity.py`) adds exploration while rewards drift unusually fast.
 
 **Optional recheck** (`feature_recheck.py`, off by default) revisits arms that may have improved
 unseen. Where an unused arm becomes best it cut regret from 351 to 302, but it raised it with large
