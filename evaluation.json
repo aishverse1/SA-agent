@@ -1,0 +1,505 @@
+{
+ "episodes": 200,
+ "worlds": {
+  "sandbox": {
+   "Random": {
+    "regret": 900.0,
+    "ci": 1.8,
+    "diff": 662.4,
+    "diff_ci": 15.0,
+    "full_better": 1.0
+   },
+   "UCB1": {
+    "regret": 234.3,
+    "ci": 13.7,
+    "diff": -3.3,
+    "diff_ci": 16.2,
+    "full_better": 0.52
+   },
+   "Thompson": {
+    "regret": 445.4,
+    "ci": 23.9,
+    "diff": 207.8,
+    "diff_ci": 22.3,
+    "full_better": 0.9
+   },
+   "Non-adaptive": {
+    "regret": 548.6,
+    "ci": 27.2,
+    "diff": 311.0,
+    "diff_ci": 26.0,
+    "full_better": 0.95
+   },
+   "Discounted UCB": {
+    "regret": 219.9,
+    "ci": 8.8,
+    "diff": -17.7,
+    "diff_ci": 13.3,
+    "full_better": 0.47
+   },
+   "CUSUM only": {
+    "regret": 259.2,
+    "ci": 16.7,
+    "diff": 21.6,
+    "diff_ci": 10.8,
+    "full_better": 0.72,
+    "changes": 901,
+    "detected": 564,
+    "alarms": 620,
+    "false": 56,
+    "delay": 30.0,
+    "delay_p90": 74.0
+   },
+   "BOCPD only": {
+    "regret": 249.5,
+    "ci": 16.4,
+    "diff": 11.9,
+    "diff_ci": 9.4,
+    "full_better": 0.6,
+    "changes": 901,
+    "detected": 585,
+    "alarms": 620,
+    "false": 35,
+    "delay": 26.0,
+    "delay_p90": 68.0
+   },
+   "CUSUM + reuse": {
+    "regret": 248.6,
+    "ci": 16.5,
+    "diff": 10.9,
+    "diff_ci": 10.4,
+    "full_better": 0.6,
+    "changes": 901,
+    "detected": 572,
+    "alarms": 628,
+    "false": 56,
+    "delay": 30.0,
+    "delay_p90": 72.0
+   },
+   "Full, no reuse": {
+    "regret": 247.4,
+    "ci": 14.7,
+    "diff": 9.8,
+    "diff_ci": 5.4,
+    "full_better": 0.65,
+    "changes": 901,
+    "detected": 632,
+    "alarms": 704,
+    "false": 72,
+    "delay": 27.0,
+    "delay_p90": 72.0
+   },
+   "Full agent": {
+    "regret": 237.6,
+    "ci": 14.8,
+    "diff": 0.0,
+    "diff_ci": 0.0,
+    "full_better": 0.0,
+    "changes": 901,
+    "detected": 646,
+    "alarms": 718,
+    "false": 72,
+    "delay": 26.0,
+    "delay_p90": 72.0
+   }
+  },
+  "frequent switches": {
+   "Random": {
+    "regret": 1076.3,
+    "ci": 8.4,
+    "diff": 597.3,
+    "diff_ci": 19.3,
+    "full_better": 1.0
+   },
+   "UCB1": {
+    "regret": 370.5,
+    "ci": 13.8,
+    "diff": -108.5,
+    "diff_ci": 17.6,
+    "full_better": 0.19
+   },
+   "Thompson": {
+    "regret": 673.3,
+    "ci": 19.5,
+    "diff": 194.3,
+    "diff_ci": 21.5,
+    "full_better": 0.9
+   },
+   "Non-adaptive": {
+    "regret": 762.7,
+    "ci": 24.7,
+    "diff": 283.7,
+    "diff_ci": 27.3,
+    "full_better": 0.94
+   },
+   "Discounted UCB": {
+    "regret": 341.8,
+    "ci": 10.3,
+    "diff": -137.2,
+    "diff_ci": 17.1,
+    "full_better": 0.13
+   },
+   "CUSUM only": {
+    "regret": 504.9,
+    "ci": 18.5,
+    "diff": 26.0,
+    "diff_ci": 11.0,
+    "full_better": 0.66,
+    "changes": 3014,
+    "detected": 1202,
+    "alarms": 1240,
+    "false": 38,
+    "delay": 21.0,
+    "delay_p90": 63.0
+   },
+   "BOCPD only": {
+    "regret": 489.7,
+    "ci": 18.6,
+    "diff": 10.7,
+    "diff_ci": 9.9,
+    "full_better": 0.61,
+    "changes": 3014,
+    "detected": 1196,
+    "alarms": 1217,
+    "false": 21,
+    "delay": 21.0,
+    "delay_p90": 61.0
+   },
+   "CUSUM + reuse": {
+    "regret": 499.8,
+    "ci": 19.1,
+    "diff": 20.9,
+    "diff_ci": 12.4,
+    "full_better": 0.58,
+    "changes": 3014,
+    "detected": 1216,
+    "alarms": 1254,
+    "false": 38,
+    "delay": 21.0,
+    "delay_p90": 65.0
+   },
+   "Full, no reuse": {
+    "regret": 492.1,
+    "ci": 18.1,
+    "diff": 13.1,
+    "diff_ci": 7.7,
+    "full_better": 0.63,
+    "changes": 3014,
+    "detected": 1321,
+    "alarms": 1374,
+    "false": 53,
+    "delay": 20.0,
+    "delay_p90": 60.0
+   },
+   "Full agent": {
+    "regret": 479.0,
+    "ci": 17.6,
+    "diff": 0.0,
+    "diff_ci": 0.0,
+    "full_better": 0.0,
+    "changes": 3014,
+    "detected": 1348,
+    "alarms": 1399,
+    "false": 51,
+    "delay": 20.0,
+    "delay_p90": 62.0
+   }
+  },
+  "stationary": {
+   "Random": {
+    "regret": 900.9,
+    "ci": 1.6,
+    "diff": 826.8,
+    "diff_ci": 7.7,
+    "full_better": 1.0
+   },
+   "UCB1": {
+    "regret": 61.1,
+    "ci": 2.0,
+    "diff": -12.9,
+    "diff_ci": 7.5,
+    "full_better": 0.45
+   },
+   "Thompson": {
+    "regret": 49.6,
+    "ci": 10.6,
+    "diff": -24.5,
+    "diff_ci": 13.1,
+    "full_better": 0.17
+   },
+   "Non-adaptive": {
+    "regret": 122.6,
+    "ci": 7.4,
+    "diff": 48.6,
+    "diff_ci": 10.6,
+    "full_better": 0.9
+   },
+   "Discounted UCB": {
+    "regret": 111.4,
+    "ci": 2.9,
+    "diff": 37.3,
+    "diff_ci": 8.3,
+    "full_better": 0.9
+   },
+   "CUSUM only": {
+    "regret": 71.1,
+    "ci": 8.0,
+    "diff": -3.0,
+    "diff_ci": 6.9,
+    "full_better": 0.21,
+    "changes": 0,
+    "detected": 0,
+    "alarms": 39,
+    "false": 39
+   },
+   "BOCPD only": {
+    "regret": 66.4,
+    "ci": 6.1,
+    "diff": -7.6,
+    "diff_ci": 5.6,
+    "full_better": 0.22,
+    "changes": 0,
+    "detected": 0,
+    "alarms": 25,
+    "false": 25
+   },
+   "CUSUM + reuse": {
+    "regret": 70.3,
+    "ci": 8.0,
+    "diff": -3.7,
+    "diff_ci": 6.9,
+    "full_better": 0.18,
+    "changes": 0,
+    "detected": 0,
+    "alarms": 39,
+    "false": 39
+   },
+   "Full, no reuse": {
+    "regret": 75.2,
+    "ci": 7.5,
+    "diff": 1.1,
+    "diff_ci": 1.1,
+    "full_better": 0.14,
+    "changes": 0,
+    "detected": 0,
+    "alarms": 69,
+    "false": 69
+   },
+   "Full agent": {
+    "regret": 74.0,
+    "ci": 7.5,
+    "diff": 0.0,
+    "diff_ci": 0.0,
+    "full_better": 0.0,
+    "changes": 0,
+    "detected": 0,
+    "alarms": 71,
+    "false": 71
+   }
+  },
+  "gradual": {
+   "Random": {
+    "regret": 827.1,
+    "ci": 5.2,
+    "diff": 638.2,
+    "diff_ci": 14.4,
+    "full_better": 1.0
+   },
+   "UCB1": {
+    "regret": 174.7,
+    "ci": 10.8,
+    "diff": -14.2,
+    "diff_ci": 13.1,
+    "full_better": 0.44
+   },
+   "Thompson": {
+    "regret": 359.9,
+    "ci": 22.0,
+    "diff": 171.1,
+    "diff_ci": 20.8,
+    "full_better": 0.87
+   },
+   "Non-adaptive": {
+    "regret": 451.3,
+    "ci": 25.6,
+    "diff": 262.4,
+    "diff_ci": 24.3,
+    "full_better": 0.94
+   },
+   "Discounted UCB": {
+    "regret": 170.1,
+    "ci": 6.5,
+    "diff": -18.8,
+    "diff_ci": 11.6,
+    "full_better": 0.44
+   },
+   "CUSUM only": {
+    "regret": 209.0,
+    "ci": 13.4,
+    "diff": 20.1,
+    "diff_ci": 8.1,
+    "full_better": 0.64,
+    "changes": 901,
+    "detected": 408,
+    "alarms": 502,
+    "false": 94,
+    "delay": 93.0,
+    "delay_p90": 130.0
+   },
+   "BOCPD only": {
+    "regret": 195.0,
+    "ci": 12.0,
+    "diff": 6.2,
+    "diff_ci": 7.4,
+    "full_better": 0.51,
+    "changes": 901,
+    "detected": 450,
+    "alarms": 518,
+    "false": 68,
+    "delay": 88.0,
+    "delay_p90": 122.0
+   },
+   "CUSUM + reuse": {
+    "regret": 207.0,
+    "ci": 13.6,
+    "diff": 18.2,
+    "diff_ci": 8.2,
+    "full_better": 0.6,
+    "changes": 901,
+    "detected": 413,
+    "alarms": 508,
+    "false": 95,
+    "delay": 92.0,
+    "delay_p90": 129.0
+   },
+   "Full, no reuse": {
+    "regret": 195.1,
+    "ci": 11.3,
+    "diff": 6.2,
+    "diff_ci": 4.0,
+    "full_better": 0.48,
+    "changes": 901,
+    "detected": 481,
+    "alarms": 591,
+    "false": 110,
+    "delay": 88.0,
+    "delay_p90": 127.0
+   },
+   "Full agent": {
+    "regret": 188.9,
+    "ci": 10.9,
+    "diff": 0.0,
+    "diff_ci": 0.0,
+    "full_better": 0.0,
+    "changes": 901,
+    "detected": 480,
+    "alarms": 603,
+    "false": 123,
+    "delay": 88.0,
+    "delay_p90": 126.0
+   }
+  },
+  "noisy": {
+   "Random": {
+    "regret": 1075.9,
+    "ci": 9.6,
+    "diff": 565.6,
+    "diff_ci": 26.5,
+    "full_better": 1.0
+   },
+   "UCB1": {
+    "regret": 526.0,
+    "ci": 36.8,
+    "diff": 15.7,
+    "diff_ci": 39.7,
+    "full_better": 0.46
+   },
+   "Thompson": {
+    "regret": 677.6,
+    "ci": 41.7,
+    "diff": 167.4,
+    "diff_ci": 42.0,
+    "full_better": 0.7
+   },
+   "Non-adaptive": {
+    "regret": 666.7,
+    "ci": 35.8,
+    "diff": 156.4,
+    "diff_ci": 40.1,
+    "full_better": 0.7
+   },
+   "Discounted UCB": {
+    "regret": 407.8,
+    "ci": 12.8,
+    "diff": -102.5,
+    "diff_ci": 23.8,
+    "full_better": 0.3
+   },
+   "CUSUM only": {
+    "regret": 528.1,
+    "ci": 26.2,
+    "diff": 17.8,
+    "diff_ci": 16.2,
+    "full_better": 0.57,
+    "changes": 902,
+    "detected": 232,
+    "alarms": 302,
+    "false": 70,
+    "delay": 58.0,
+    "delay_p90": 118.0
+   },
+   "BOCPD only": {
+    "regret": 509.5,
+    "ci": 24.2,
+    "diff": -0.8,
+    "diff_ci": 12.4,
+    "full_better": 0.45,
+    "changes": 902,
+    "detected": 270,
+    "alarms": 328,
+    "false": 58,
+    "delay": 52.0,
+    "delay_p90": 117.0
+   },
+   "CUSUM + reuse": {
+    "regret": 522.2,
+    "ci": 26.1,
+    "diff": 11.9,
+    "diff_ci": 15.6,
+    "full_better": 0.54,
+    "changes": 902,
+    "detected": 234,
+    "alarms": 303,
+    "false": 69,
+    "delay": 58.0,
+    "delay_p90": 118.0
+   },
+   "Full, no reuse": {
+    "regret": 509.2,
+    "ci": 24.5,
+    "diff": -1.1,
+    "diff_ci": 8.7,
+    "full_better": 0.38,
+    "changes": 902,
+    "detected": 374,
+    "alarms": 496,
+    "false": 122,
+    "delay": 54.0,
+    "delay_p90": 122.0
+   },
+   "Full agent": {
+    "regret": 510.3,
+    "ci": 24.7,
+    "diff": 0.0,
+    "diff_ci": 0.0,
+    "full_better": 0.0,
+    "changes": 902,
+    "detected": 365,
+    "alarms": 491,
+    "false": 126,
+    "delay": 54.0,
+    "delay_p90": 121.0
+   }
+  }
+ }
+}

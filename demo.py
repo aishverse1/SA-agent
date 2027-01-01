@@ -18,6 +18,7 @@ from my_agent.agent import MyAgent
 N_ARMS = 5
 MAX_STEPS = 3000
 PAGE = Path(__file__).with_name("demo.html")
+REPORT = Path(__file__).with_name("evaluation.json")  # written by evaluation.py
 
 
 class Simulation:
@@ -88,6 +89,8 @@ def make_handler(sim, lock):
         def do_GET(self):
             if self.path.split("?")[0] == "/":
                 self.send(PAGE.read_bytes(), "text/html; charset=utf-8")
+            elif self.path == "/evaluation" and REPORT.exists():
+                self.send(REPORT.read_bytes(), "application/json")
             elif self.path == "/state":
                 with lock:
                     self.send_state()
