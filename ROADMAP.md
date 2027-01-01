@@ -57,7 +57,19 @@ The biggest remaining weakness: only 39% of changes are detected in that scenari
   regimes and the agent's explanations.
 - Let viewers trigger a change themselves and watch the agent recover.
 
-### Phase 12: Real-world use
+### Phase 12: Review fixes and real-world use
+Fix the weaknesses found in review, one step at a time:
+
+| Step | Work | Keep it if |
+|---|---|---|
+| 12.1 | Add scenarios for uneven noise, win/lose rewards and 50 arms | Each runs and has a score to beat |
+| 12.2 | Estimate noise per arm, blended with the shared estimate | Uneven-noise false alarms drop from about 13.6 to under 1, others no worse |
+| 12.3 | With many arms, stop forcing a retry of every arm after an alarm | 50 arms clearly beats the baseline, 3 and 5 arms hold steady |
+| 12.4 | Run the ablation and drop features that do not help | No loss in regret |
+| 12.5 | Add discounted UCB and sliding-window UCB to compare against | Both appear in the results |
+| 12.6 | Add a few tests and update the README with test-seed results | Tests pass, README stays within one page |
+
+Then, if there is time:
 - Try it on a real problem, such as choosing between ads, prices or service providers.
 - Package it for `pip install`, with automated tests on every push.
 
