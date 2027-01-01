@@ -82,7 +82,7 @@ class MyAgent(BaseAgent):
                 self._handle_recheck(action, *rechecked)
             else:
                 if self.library:
-                    self.library.observe(action, reward, 1.0, self.policy.noise_std)
+                    self.library.observe(action, reward, 1.0, self.policy.arm_std(action))
                 if confused:
                     self._handle_confusion()
             self._recall()
@@ -93,7 +93,7 @@ class MyAgent(BaseAgent):
         cusum = self.cusum.update(arm, z, reward)
         bocpd = None
         if self.bocpd:
-            bocpd = self.bocpd.update(arm, reward, self.policy.noise_std, self._center())
+            bocpd = self.bocpd.update(arm, reward, float(self.policy.arm_std(arm)), self._center())
         if bocpd is not None:
             return ("CUSUM + BOCPD" if cusum is not None else "BOCPD"), bocpd
         return "CUSUM", cusum
@@ -107,7 +107,7 @@ class MyAgent(BaseAgent):
         if self.library:
             self.library.remember(old_mean, old_evidence)
             self.library.start(self._center())
-            self.library.observe(arm, mean, count, self.policy.noise_std)
+            self.library.observe(arm, mean, count, self.policy.arm_std(arm))
         self.policy.soften(arm, mean, count)
         self._after_alarm()
 
@@ -124,7 +124,7 @@ class MyAgent(BaseAgent):
             self.bocpd.reset_arm(arm)
         if self.library:
             self.library.start(self._center())
-            self.library.observe(arm, mean, count, self.policy.noise_std)
+            self.library.observe(arm, mean, count, self.policy.arm_std(arm))
         self.change_points.append(self.step)
 
     def _handle_confusion(self):

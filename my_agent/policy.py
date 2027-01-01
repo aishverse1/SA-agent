@@ -6,12 +6,16 @@ import numpy as np
 
 # Stop the noise estimate from becoming immovable, in case noise also changes.
 MAX_NOISE_EVIDENCE = 500.0
+# An arm's own noise estimate is blended with the shared one, which is worth
+# this many observations.
+NOISE_PRIOR = 5.0
 
 
 class ThompsonPolicy:
     """
-    Normal rewards with an unknown mean per arm and an unknown noise level shared
-    by all arms (a Normal-Inverse-Gamma model with a pooled variance).
+    Normal rewards with an unknown mean and noise level per arm (a
+    Normal-Inverse-Gamma model). Each arm's variance is pulled towards the
+    variance pooled over all arms until it has enough data of its own.
 
     `evidence` is how many observations each arm's estimate is worth. An arm with
     less than one observation's worth is always pulled next, so every arm gets
@@ -26,12 +30,20 @@ class ThompsonPolicy:
         self.evidence = np.zeros(n_arms)
         self.noise_ss = 0.0
         self.noise_dof = 0.0
+        self.arm_ss = np.zeros(n_arms)
+        self.arm_dof = np.zeros(n_arms)
 
     @property
     def noise_std(self):
         if self.noise_dof == 0:
             return 0.0
         return math.sqrt(self.noise_ss / self.noise_dof)
+
+    def arm_std(self, arm=slice(None)):
+        """Noise level of one arm, or of every arm."""
+        pooled = self.noise_std ** 2
+        return np.sqrt((self.arm_ss[arm] + NOISE_PRIOR * pooled)
+                       / (self.arm_dof[arm] + NOISE_PRIOR))
 
     def choose(self, rng, exploration=1.0, recheck=None):
         """`exploration` > 1 widens every arm's posterior for this choice. `recheck`
@@ -41,7 +53,9 @@ class ThompsonPolicy:
         starved = np.flatnonzero(self.evidence < needed)
         if len(starved):
             return int(starved[np.argmin(self.evidence[starved])])
-        variance = self.noise_ss / rng.chisquare(self.noise_dof)
+        # Each arm's own scale, with the uncertainty of the pooled estimate: using
+        # each arm's few observations for that too would add exploration.
+        variance = self.arm_std() ** 2 * self.noise_dof / rng.chisquare(self.noise_dof)
         std = exploration * np.sqrt(variance / self.evidence)
         draws = rng.normal(self.mean, std)
         if recheck is not None:
@@ -52,7 +66,7 @@ class ThompsonPolicy:
         """Gap between reward and estimate in noise units, or None if unknown."""
         if self.noise_dof < self.n_arms or self.evidence[arm] <= 0:
             return None
-        spread = self.noise_std * math.sqrt(1.0 + 1.0 / self.evidence[arm])
+        spread = float(self.arm_std(arm)) * math.sqrt(1.0 + 1.0 / self.evidence[arm])
         gap = reward - self.mean[arm]
         if spread == 0:
             return 0.0 if gap == 0 else math.copysign(math.inf, gap)
@@ -62,6 +76,11 @@ class ThompsonPolicy:
         n = self.evidence[arm]
         gap = reward - self.mean[arm]
         if n >= 1:
+            self.arm_ss[arm] += gap * gap * n / (n + 1)
+            self.arm_dof[arm] += 1
+            if self.arm_dof[arm] > MAX_NOISE_EVIDENCE:
+                self.arm_ss[arm] *= MAX_NOISE_EVIDENCE / self.arm_dof[arm]
+                self.arm_dof[arm] = MAX_NOISE_EVIDENCE
             self.noise_ss += gap * gap * n / (n + 1)
             self.noise_dof += 1
             if self.noise_dof > MAX_NOISE_EVIDENCE:

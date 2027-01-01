@@ -50,8 +50,8 @@ class RecheckTracker:
         """Mean and evidence of each arm if it did change."""
         noise = policy.noise_std
         spread = max(np.ptp(policy.mean), noise / 2)
-        prior = (noise / spread) ** 2 if spread > 0 else 1.0
-        prior = max(prior, 1e-6)
+        prior = (policy.arm_std() / spread) ** 2 if spread > 0 else 1.0
+        prior = np.maximum(prior, 1e-6) * np.ones(self.n_arms)
         evidence = prior + self.count
         return (prior * policy.mean.mean() + self.total) / evidence, evidence
 
@@ -62,6 +62,7 @@ class RecheckTracker:
         change = None
         noise, known = policy.noise_std, policy.evidence[arm]
         if self.stale[arm] > 0 and noise > 0 and known > 0:
+            noise = float(policy.arm_std(arm))
             mean, evidence = self._changed(policy)
             same = _likelihood(reward, policy.mean[arm], noise ** 2 * (1 + 1 / known))
             changed = _likelihood(reward, mean[arm], noise ** 2 * (1 + 1 / evidence[arm]))
@@ -88,7 +89,7 @@ class RecheckTracker:
         if not suspect.any():
             return draws
         mean, evidence = self._changed(policy)
-        changed = rng.normal(mean, policy.noise_std / np.sqrt(evidence))
+        changed = rng.normal(mean, policy.arm_std() / np.sqrt(evidence))
         return np.where(suspect, np.maximum(draws, changed), draws)
 
 
