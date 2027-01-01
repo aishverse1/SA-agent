@@ -5,63 +5,125 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Self-adapting agent</title>
 <style>
-  :root { color-scheme: light; --surface:#ffffff; --ink:#191919; --muted:#666666;
+  :root { color-scheme: light; --page:#f4f4f5; --surface:#ffffff; --ink:#191919; --muted:#666666;
           --grid:#e7e7e7; --ours:#257de0; --base:#f47230; }
   @media (prefers-color-scheme: dark) {
-    :root { color-scheme: dark; --surface:#191919; --ink:#efefef; --muted:#9c9c9c;
-            --grid:#333333; --ours:#338ced; --base:#e76624; }
+    :root { color-scheme: dark; --page:#111111; --surface:#191919; --ink:#efefef; --muted:#9c9c9c;
+            --grid:#2e2e2e; --ours:#338ced; --base:#e76624; }
   }
-  body { margin:0 auto; max-width:900px; padding:24px 16px; background:var(--surface);
-         color:var(--ink); font:15px/1.5 system-ui, sans-serif; }
-  h1 { font-size:22px; margin:0; } h2 { font-size:15px; margin:24px 0 8px; }
-  p, .muted { color:var(--muted); margin:4px 0; }
-  button, select { font:inherit; padding:6px 14px; margin-right:8px; color:var(--ink);
-    background:var(--surface); border:1px solid var(--muted); border-radius:6px; cursor:pointer; }
-  .legend span { margin-right:18px; color:var(--muted); }
-  .key { display:inline-block; width:14px; height:3px; margin-right:6px; vertical-align:middle; }
-  svg { width:100%; height:auto; display:block; overflow:visible; }
-  svg text { fill:var(--muted); font-size:12px; }
+  * { box-sizing:border-box; }
+  body { margin:0; height:100vh; height:100dvh; padding:12px; overflow:hidden; background:var(--page);
+         color:var(--ink); font:13px/1.4 system-ui, sans-serif;
+         display:grid; gap:12px; grid-template-columns:minmax(0,1fr) clamp(280px, 30vw, 400px);
+         grid-template-rows:minmax(0,1fr); }
+  main, aside { display:flex; flex-direction:column; gap:12px; min-height:0; }
+  .card { background:var(--surface); border:1px solid var(--grid); border-radius:10px; padding:10px 14px; }
+  h1 { font-size:18px; margin:0; } h2 { font-size:13px; margin:0 0 4px; }
+  p { margin:2px 0 8px; color:var(--muted); }
+  .muted { color:var(--muted); }
+  button, select { font:inherit; padding:5px 10px; color:var(--ink); background:var(--surface);
+    border:1px solid var(--grid); border-radius:6px; cursor:pointer; }
+  button:hover, select:hover { border-color:var(--muted); }
+  #play { background:var(--ours); border-color:var(--ours); color:#fff; min-width:64px; }
+  .controls { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  #status { font-variant-numeric:tabular-nums; margin-top:6px; }
+  .graph { flex:1; display:flex; flex-direction:column; min-height:0; }
+  .legend { display:flex; flex-wrap:wrap; gap:2px 14px; color:var(--muted); font-size:12px; }
+  .key { display:inline-block; width:14px; height:3px; margin-right:5px; vertical-align:middle; }
+  .plot { flex:1; position:relative; min-height:0; }
+  svg { position:absolute; inset:0; width:100%; height:100%; }
+  svg text { fill:var(--muted); font-size:11px; }
+  #tip { font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; }
   table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
-  th, td { text-align:left; padding:4px 8px 4px 0; border-bottom:1px solid var(--grid); }
-  th { color:var(--muted); font-weight:500; }
-  .bar { display:inline-block; height:10px; border-radius:0 4px 4px 0; background:var(--ours);
+  th, td { text-align:left; padding:1px 8px 1px 0; white-space:nowrap; }
+  td { border-top:1px solid var(--grid); }
+  th { color:var(--muted); font-weight:500; font-size:12px; }
+  .bar { display:inline-block; height:8px; border-radius:0 4px 4px 0; background:var(--ours);
          margin-right:8px; }
-  ul { padding-left:18px; }
-  #tip { min-height:1.5em; }
+  .tiles { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .tiles .card { padding:8px 12px; }
+  .value { font-size:24px; font-weight:600; font-variant-numeric:tabular-nums; }
+  .label { color:var(--muted); font-size:12px; }
+  .why { flex:1; display:flex; flex-direction:column; min-height:90px; }
+  ul { flex:1; overflow-y:auto; min-height:0; margin:0; padding:0; list-style:none; }
+  li { border-top:1px solid var(--grid); padding:6px 0; }
+  .report { display:none; }
+  body.show-report .report { display:flex; }
+  body.show-report .live { display:none; }
+  .tabs { display:flex; gap:6px; margin:6px 0 8px; }
+  .tabs button[aria-pressed="true"] { border-color:var(--ink); font-weight:600; }
+  .scroll { flex:1; flex-direction:column; min-height:0; overflow:auto; }
+  .results td { padding:4px 8px 4px 0; }
+  .results tr.full td { font-weight:600; }
+  dt { font-weight:600; margin-top:8px; } dd { margin:0; color:var(--muted); }
+  @media (max-width:760px) {
+    body { height:auto; overflow:auto; grid-template-columns:minmax(0,1fr); }
+    .plot { min-height:260px; }
+  }
 </style>
 </head>
 <body>
-<h1>Self-adapting agent</h1>
-<p>Five choices, one pays best. Change which one, without telling either agent, and watch.</p>
-<div>
-  <button id="play">Play</button>
-  <button id="change">Change the world</button>
-  <button id="reset">Start over</button>
-  <label class="muted">Speed <select id="speed">
-    <option value="1">slow</option><option value="5" selected>normal</option>
-    <option value="20">fast</option></select></label>
-  <span id="status" class="muted"></span>
-</div>
-
-<h2>Reward lost so far (lower is better)</h2>
-<div class="legend">
-  <span><i class="key" style="background:var(--ours)"></i>Our agent</span>
-  <span><i class="key" style="background:var(--base)"></i>No adaptation</span>
-  <span>┆ real change</span><span>▼ change the agent detected</span>
-</div>
-<svg id="chart" viewBox="0 0 860 300" role="img" aria-label="Cumulative regret over time"></svg>
-<div id="tip" class="muted">Point at the chart to read values.</div>
-
-<h2>What our agent believes</h2>
-<table><thead><tr><th>Choice</th><th>True average (hidden from the agent)</th>
-<th>Agent's estimate</th><th></th></tr></thead><tbody id="arms"></tbody></table>
-
-<h2>Why it thinks the world changed</h2>
-<ul id="log"></ul>
+<main>
+  <section class="card scroll report">
+    <div class="controls"><h2 style="margin:0">Evaluation</h2>
+      <label class="muted">World <select id="world"></select></label>
+      <span class="muted" id="seeds"></span></div>
+    <table class="results"><thead><tr><th>Agent</th><th>Regret (lower is better)</th>
+    <th>Changes found</th><th>False alarms per run</th><th>Delay (steps)</th></tr></thead>
+    <tbody id="rows"></tbody></table>
+    <p id="worldnote"></p>
+    <p>A change counts as found if an alarm follows within 150 steps. "–" means the method
+    does not raise alarms. "Reuse" is recalling a regime seen earlier.</p>
+  </section>
+  <section class="card graph live">
+    <h2>Reward lost so far (lower is better)</h2>
+    <div class="legend">
+      <span><i class="key" style="background:var(--ours)"></i>Our agent</span>
+      <span><i class="key" style="background:var(--base)"></i>No adaptation</span>
+      <span>┆ real change</span><span>▼ alarm</span>
+    </div>
+    <div class="plot"><svg id="chart" role="img" aria-label="Cumulative regret over time"></svg></div>
+    <div id="tip">Point at the chart to read values.</div>
+  </section>
+  <section class="card live">
+    <table><thead><tr><th>Choice</th><th>True average (hidden from the agent)</th>
+    <th>Agent's estimate</th><th></th></tr></thead><tbody id="arms"></tbody></table>
+  </section>
+</main>
+<aside>
+  <header class="card">
+    <h1>Self-adapting agent</h1>
+    <div class="tabs"><button id="tab-live" aria-pressed="true">Live demo</button>
+      <button id="tab-report" aria-pressed="false">Evaluation</button></div>
+    <p class="live">Five choices, one pays best. Change which one, without telling either agent.</p>
+    <div class="controls live">
+      <button id="play">Play</button>
+      <button id="change">Change the world</button>
+      <button id="reset">Start over</button>
+      <label class="muted">Speed <select id="speed">
+        <option value="1">slow</option><option value="5" selected>normal</option>
+        <option value="20">fast</option></select></label>
+    </div>
+    <div id="status" class="muted live"></div>
+  </header>
+  <div class="tiles live" aria-label="Reward lost so far">
+    <div class="card"><div class="label"><i class="key" style="background:var(--ours)"></i>Our agent</div><div class="value" id="ours">0</div></div>
+    <div class="card"><div class="label"><i class="key" style="background:var(--base)"></i>No adaptation</div><div class="value" id="base">0</div></div>
+  </div>
+  <section class="card scroll report">
+    <h2>Five questions, full agent</h2>
+    <dl id="answers"></dl>
+  </section>
+  <section class="card why live">
+    <h2>Why it thinks the world changed</h2>
+    <ul id="log"></ul>
+  </section>
+</aside>
 
 <script>
 const $ = id => document.getElementById(id);
-const W = 860, H = 300, L = 44, R = 70, T = 10, B = 24;
+const L = 40, R = 44, T = 10, B = 20;
+let W = 600, H = 300;  // measured from the page on every draw
 let state = null, playing = false, busy = false;
 
 async function call(path, method = "POST") {
@@ -80,6 +142,9 @@ function line(values, color) {
 }
 
 function draw() {
+  const box = $("chart").getBoundingClientRect();
+  W = box.width; H = box.height;
+  $("chart").setAttribute("viewBox", `0 0 ${W} ${H}`);
   let svg = "";
   for (let i = 0; i <= 4; i++) {
     const v = top_() * i / 4;
@@ -103,13 +168,15 @@ function draw() {
   const best = state.true.indexOf(Math.max(...state.true));
   $("arms").innerHTML = state.true.map((mean, i) => `<tr>
     <td>${i + 1}${i === best ? " (best)" : ""}</td>
-    <td><span class="bar" style="width:${mean * 120}px"></span>${mean.toFixed(2)}</td>
+    <td><span class="bar" style="width:${mean * 90}px"></span>${mean.toFixed(2)}</td>
     <td>${state.known[i] ? state.estimate[i].toFixed(2) : "not tried"}</td>
     <td>${i === state.arm ? "← just picked" : ""}</td></tr>`).join("");
   $("log").innerHTML = state.log.length
     ? state.log.slice().reverse().map(e => `<li>Step ${e.step}: ${e.message.replace(/arm (\d+)/g, (_, a) => "choice " + (+a + 1))}</li>`).join("")
     : "<li class='muted'>No change detected yet.</li>";
-  $("status").textContent = `Step ${state.step}` + (state.step >= state.max_steps ? " (finished)" : "");
+  $("ours").textContent = (state.ours.at(-1) || 0).toFixed(0);
+  $("base").textContent = (state.baseline.at(-1) || 0).toFixed(0);
+  $("status").textContent = `Step ${state.step} · ${state.changes.length} real changes · ${state.detections.length} alarms` + (state.step >= state.max_steps ? " (finished)" : "");
 }
 
 $("chart").addEventListener("pointermove", event => {
@@ -135,6 +202,61 @@ function toggle(on) { playing = on; $("play").textContent = on ? "Pause" : "Play
 $("play").onclick = () => toggle(!playing);
 $("change").onclick = () => call("/change");
 $("reset").onclick = () => { toggle(false); call("/reset"); };
+const NOTES = {
+  "sandbox": "The practice environment provided with the problem.",
+  "frequent switches": "Regimes last about 100 steps.",
+  "stationary": "Nothing ever changes, so every alarm is false.",
+  "gradual": "Sandbox regimes that blend into each other over 100 steps.",
+  "noisy": "Reward noise twice as large."
+};
+let report = null;
+
+function showReport() {
+  const world = $("world").value, rows = report.worlds[world], runs = report.episodes;
+  const full = rows["Full agent"];
+  const worst = Math.max(...Object.values(rows).map(r => r.regret));
+  const found = r => r.alarms === undefined || !r.changes ? "–" : `${(100 * r.detected / r.changes).toFixed(0)}%`;
+  $("rows").innerHTML = Object.entries(rows).map(([name, r]) => `<tr class="${name === "Full agent" ? "full" : ""}">
+    <td>${name}</td>
+    <td><span class="bar" style="width:${(110 * r.regret / worst).toFixed(0)}px"></span>${r.regret.toFixed(0)} ± ${r.ci.toFixed(0)}</td>
+    <td>${found(r)}</td>
+    <td>${r.alarms === undefined ? "–" : (r.false / runs).toFixed(2)}</td>
+    <td>${r.delay === undefined ? "–" : r.delay.toFixed(0)}</td></tr>`).join("");
+  $("worldnote").textContent = NOTES[world];
+  $("seeds").textContent = `${runs} random seeds per agent, ± is a 95% interval`;
+
+  const other = rows["Full, no reuse"];
+  const reuse = Math.abs(other.diff) <= other.diff_ci ? "No clear difference"
+    : other.diff > 0 ? "Yes" : "No, it did harm";
+  const versus = name => `${name}: ${(100 * rows[name].full_better).toFixed(0)}% of seeds`;
+  const answers = [
+    ["How many real changes were detected?", full.changes ? `${full.detected} of ${full.changes} (${found(full)}).` : "There are no changes in this world."],
+    ["How many alarms were false?", `${full.false} of ${full.alarms}, or ${(full.false / runs).toFixed(2)} per run.`],
+    ["How long did recognising a change take?", full.delay === undefined ? "Nothing to recognise." : `Typically ${full.delay.toFixed(0)} steps; 9 in 10 within ${full.delay_p90.toFixed(0)}. Missed changes are not counted.`],
+    ["Did regime reuse help?", `${reuse}: removing it changes regret by ${other.diff >= 0 ? "+" : ""}${other.diff.toFixed(1)} ± ${other.diff_ci.toFixed(1)}.`],
+    ["Does the advantage hold across seeds?", `Full agent has lower regret than ${versus("Non-adaptive")}, ${versus("Discounted UCB")}.`]
+  ];
+  $("answers").innerHTML = answers.map(([q, a]) => `<dt>${q}</dt><dd>${a}</dd>`).join("");
+}
+
+async function tab(which) {
+  if (which === "report" && !report) {
+    const response = await fetch("/evaluation");
+    if (!response.ok) { alert("No results yet. Run: python evaluation.py"); return; }
+    report = await response.json();
+    $("world").innerHTML = Object.keys(report.worlds).map(w => `<option>${w}</option>`).join("");
+  }
+  if (which === "report") { toggle(false); showReport(); }
+  document.body.classList.toggle("show-report", which === "report");
+  $("tab-live").setAttribute("aria-pressed", which === "live");
+  $("tab-report").setAttribute("aria-pressed", which === "report");
+  if (which === "live" && state) draw();
+}
+$("world").onchange = showReport;
+$("tab-live").onclick = () => tab("live");
+$("tab-report").onclick = () => tab("report");
+if (location.hash === "#evaluation") tab("report");
+new ResizeObserver(() => state && draw()).observe($("chart").parentElement);
 call("/state", "GET").then(loop);
 </script>
 </body>
