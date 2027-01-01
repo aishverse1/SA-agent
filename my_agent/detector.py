@@ -36,6 +36,9 @@ class CusumDetector:
         self.count = np.zeros(shape)
         self.total = np.zeros(shape)
 
+    def reset_arm(self, arm):
+        self.score[arm] = self.count[arm] = self.total[arm] = 0.0
+
     def update(self, arm, z, reward):
         """Return None, or (mean, count) of the rewards since the change."""
         score, count, total = self.score[arm], self.count[arm], self.total[arm]

@@ -5,6 +5,7 @@ import numpy as np
 CONFIDENCE = 0.9    # declare a change on a rechecked arm at this probability
 MIN_PULLS = 3       # and never from fewer rechecks than this
 CLEARED = 0.02      # below this the suspicion is dropped
+KNOWN = 3.0         # observations needed before an arm counts as known well
 
 
 class RecheckTracker:
@@ -31,6 +32,10 @@ class RecheckTracker:
         self.stale = np.zeros(self.n_arms)
         self.count = np.zeros(self.n_arms)   # rechecks since suspicion began
         self.total = np.zeros(self.n_arms)
+
+    def settle(self, arm):
+        """This arm's change has been dealt with."""
+        self.stale[arm] = self.count[arm] = self.total[arm] = 0.0
 
     def alarm(self):
         self.alarms += 1
@@ -72,7 +77,8 @@ class RecheckTracker:
                 change = float(self.total[arm] / self.count[arm]), float(self.count[arm])
         grown = self.stale + (1 - self.stale) * min(1.0, self.hazard)
         grown[arm] = self.stale[arm]
-        self.stale = grown
+        # An arm we barely know is still being learned; it cannot be out of date.
+        self.stale = np.where((policy.evidence >= KNOWN) | (self.stale > 0), grown, 0.0)
         return change
 
     def redraw(self, draws, policy, rng):

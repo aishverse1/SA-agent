@@ -73,10 +73,10 @@ class MyAgent(BaseAgent):
             if self.velocity:
                 self.velocity.update(z)
             source, change = self._detect(action, z, reward)
-            if change is None and rechecked is not None:
-                source, change = "Recheck", rechecked
             if change is not None:
                 self._handle_change(source, action, *change)
+            elif rechecked is not None:
+                self._handle_recheck(action, *rechecked)
             else:
                 if self.library:
                     self.library.observe(action, reward, 1.0, self.policy.noise_std)
@@ -107,6 +107,17 @@ class MyAgent(BaseAgent):
             self.library.observe(arm, mean, count, self.policy.noise_std)
         self.policy.soften(arm, mean, count)
         self._after_alarm()
+
+    def _handle_recheck(self, arm, mean, count):
+        """An arm we were not relying on has changed: update that arm alone."""
+        old_mean, _ = self.policy.snapshot_before(arm, mean, count)
+        self.log.rechecked(self.step, arm, float(old_mean[arm]), mean, count)
+        self.policy.replace(arm, mean, count)
+        self.recheck.settle(arm)
+        self.cusum.reset_arm(arm)
+        if self.bocpd:
+            self.bocpd.reset_arm(arm)
+        self.change_points.append(self.step)
 
     def _handle_confusion(self):
         self.log.confused(self.step, self.uncertainty.value)

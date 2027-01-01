@@ -82,6 +82,11 @@ class ThompsonPolicy:
         self.mean[arm] = mean
         self.evidence[arm] = count
 
+    def replace(self, arm, mean, count):
+        """Only `arm` changed: restart it and leave the others alone."""
+        self.mean[arm] = mean
+        self.evidence[arm] = count
+
     def recheck_all(self):
         self.evidence = np.minimum(self.evidence, self.carry_over)
 
