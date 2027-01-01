@@ -25,6 +25,10 @@ old estimates become weak hints and every arm is retried. Knowledge of unused ar
 so they get rechecked. **Velocity** (`feature_velocity.py`) adds exploration while
 rewards drift unusually fast.
 
+**Optional recheck** (`feature_recheck.py`, off by default) revisits arms that may have improved
+unseen. Where an unused arm becomes best it cut regret from 351 to 302, but it raised it with large
+gaps (135 to 172) and 3, 10 or 50 arms. Turn it on with `MyAgent(n_arms, features=FEATURES)`.
+
 ## Results
 Average regret (reward lost; lower is better) over 100 episodes per row, on seeds never
 used for tuning. "Core" is CUSUM + Thompson Sampling only.

@@ -16,7 +16,7 @@ import numpy as np
 
 from baseline_agent import EpsilonGreedyNoAdaptation
 from evaluate import SPLIT_START, run_episode, summarize
-from my_agent.agent import FEATURES, MyAgent
+from my_agent.agent import DEFAULT_FEATURES, FEATURES, MyAgent
 from scenarios import ALL
 
 VARIANTS = {
@@ -24,8 +24,10 @@ VARIANTS = {
     "core": partial(MyAgent, features=()),
     **{f"core+{f}": partial(MyAgent, features=(f,)) for f in FEATURES},
     "full": MyAgent,
-    **{f"full-{f}": partial(MyAgent, features=tuple(x for x in FEATURES if x != f))
-       for f in FEATURES},
+    **{f"full-{f}": partial(MyAgent, features=tuple(x for x in DEFAULT_FEATURES if x != f))
+       for f in DEFAULT_FEATURES},
+    **{f"full+{f}": partial(MyAgent, features=(*DEFAULT_FEATURES, f))
+       for f in FEATURES if f not in DEFAULT_FEATURES},
 }
 
 

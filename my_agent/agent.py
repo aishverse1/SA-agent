@@ -13,6 +13,9 @@ from my_agent.logger import EventLog
 from my_agent.policy import ThompsonPolicy
 
 FEATURES = ("bocpd", "fingerprint", "velocity", "uncertainty", "recheck")
+# "recheck" is optional: it helps when an unused arm can improve on its own, and
+# costs reward in several other settings (see ROADMAP.md).
+DEFAULT_FEATURES = tuple(f for f in FEATURES if f != "recheck")
 
 
 class MyAgent(BaseAgent):
@@ -20,7 +23,7 @@ class MyAgent(BaseAgent):
     alarm_interval  Target number of pulls between false alarms.
     memory          Steps over which knowledge of an unpulled arm fades.
     carry_over      How many observations an old estimate is worth after a reset.
-    features        Which optional parts are on (see FEATURES).
+    features        Which optional parts are on (see FEATURES, DEFAULT_FEATURES).
     velocity_boost  Largest extra exploration the velocity dial can add.
     recheck_rate    Scales how quickly unpulled arms become suspect.
 
@@ -28,7 +31,7 @@ class MyAgent(BaseAgent):
     """
 
     def __init__(self, n_arms, alarm_interval=1000, memory=1000, carry_over=0.25,
-                 features=FEATURES, velocity_boost=0.25, recheck_rate=1.0):
+                 features=DEFAULT_FEATURES, velocity_boost=0.25, recheck_rate=0.5):
         super().__init__(n_arms)
         unknown = set(features) - set(FEATURES)
         if unknown:
@@ -110,13 +113,18 @@ class MyAgent(BaseAgent):
 
     def _handle_recheck(self, arm, mean, count):
         """An arm we were not relying on has changed: update that arm alone."""
-        old_mean, _ = self.policy.snapshot_before(arm, mean, count)
+        old_mean, old_evidence = self.policy.snapshot_before(arm, mean, count)
+        if self.library:
+            self.library.remember(old_mean, old_evidence)
         self.log.rechecked(self.step, arm, float(old_mean[arm]), mean, count)
         self.policy.replace(arm, mean, count)
         self.recheck.settle(arm)
         self.cusum.reset_arm(arm)
         if self.bocpd:
             self.bocpd.reset_arm(arm)
+        if self.library:
+            self.library.start(self._center())
+            self.library.observe(arm, mean, count, self.policy.noise_std)
         self.change_points.append(self.step)
 
     def _handle_confusion(self):
