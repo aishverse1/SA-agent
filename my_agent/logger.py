@@ -11,7 +11,7 @@ class EventLog:
     def change(self, step, source, arm, before, after, count):
         self.add(step, "change",
                  f"{source}: arm {arm} averaged {after:.2f} over its last {count:.0f} "
-                 f"pulls, against {before:.2f} before. Re-checking every arm.",
+                 f"pulls, against {before:.2f} before. Treating older estimates as weak hints.",
                  source=source, arm=arm, before=before, after=after, count=count)
 
     def rechecked(self, step, arm, before, after, count):
@@ -23,7 +23,7 @@ class EventLog:
     def confused(self, step, value):
         self.add(step, "change",
                  f"Uncertainty: had settled on an arm but choices are now spread out "
-                 f"(U = {value:.2f}). Re-checking every arm.",
+                 f"(U = {value:.2f}). Treating older estimates as weak hints.",
                  source="Uncertainty", value=value)
 
     def recognized(self, step, regime, probability):
