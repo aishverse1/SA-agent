@@ -12,6 +12,8 @@ pip install -r requirements.txt
 python demo.py        # open http://127.0.0.1:8000, then press Play and "Change the world"
 ```
 
+![The live demo: regret chart, the agent's estimates and its explanations](docs/demo.png)
+
 ## How it works: detect, remember, act
 - **Detect.** Two detectors watch every reward: **CUSUM** adds up evidence that an arm's average
   has moved, and **BOCPD** tracks the probability of each possible start of the current level. An
