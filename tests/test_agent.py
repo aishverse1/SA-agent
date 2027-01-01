@@ -6,6 +6,7 @@ import warnings
 import numpy as np
 
 from baselines import DiscountedUCB, SlidingWindowUCB
+from demo import Simulation
 from evaluate import run_episode
 from my_agent import MyAgent
 from my_agent.agent import FEATURES
@@ -75,6 +76,17 @@ class BaselineAndScenarioTests(unittest.TestCase):
         for name, make_env in ALL.items():
             with self.subTest(name):
                 self.assertTrue(np.isfinite(run_episode(MyAgent, make_env, 0)["regret"]))
+
+    def test_demo_simulation(self):
+        sim = Simulation(seed=0)
+        sim.step(300)
+        best = int(np.argmax(sim.means))
+        sim.change()
+        self.assertNotEqual(int(np.argmax(sim.means)), best)
+        sim.step(10_000)
+        state = sim.state()
+        self.assertEqual(state["step"], state["max_steps"])
+        self.assertEqual(state["changes"], [300])
 
 
 if __name__ == "__main__":

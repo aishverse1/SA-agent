@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Self-adapting agent</title>
+<style>
+  :root { color-scheme: light; --surface:#ffffff; --ink:#191919; --muted:#666666;
+          --grid:#e7e7e7; --ours:#257de0; --base:#f47230; }
+  @media (prefers-color-scheme: dark) {
+    :root { color-scheme: dark; --surface:#191919; --ink:#efefef; --muted:#9c9c9c;
+            --grid:#333333; --ours:#338ced; --base:#e76624; }
+  }
+  body { margin:0 auto; max-width:900px; padding:24px 16px; background:var(--surface);
+         color:var(--ink); font:15px/1.5 system-ui, sans-serif; }
+  h1 { font-size:22px; margin:0; } h2 { font-size:15px; margin:24px 0 8px; }
+  p, .muted { color:var(--muted); margin:4px 0; }
+  button, select { font:inherit; padding:6px 14px; margin-right:8px; color:var(--ink);
+    background:var(--surface); border:1px solid var(--muted); border-radius:6px; cursor:pointer; }
+  .legend span { margin-right:18px; color:var(--muted); }
+  .key { display:inline-block; width:14px; height:3px; margin-right:6px; vertical-align:middle; }
+  svg { width:100%; height:auto; display:block; overflow:visible; }
+  svg text { fill:var(--muted); font-size:12px; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  th, td { text-align:left; padding:4px 8px 4px 0; border-bottom:1px solid var(--grid); }
+  th { color:var(--muted); font-weight:500; }
+  .bar { display:inline-block; height:10px; border-radius:0 4px 4px 0; background:var(--ours);
+         margin-right:8px; }
+  ul { padding-left:18px; }
+  #tip { min-height:1.5em; }
+</style>
+</head>
+<body>
+<h1>Self-adapting agent</h1>
+<p>Five choices, one pays best. Change which one, without telling either agent, and watch.</p>
+<div>
+  <button id="play">Play</button>
+  <button id="change">Change the world</button>
+  <button id="reset">Start over</button>
+  <label class="muted">Speed <select id="speed">
+    <option value="1">slow</option><option value="5" selected>normal</option>
+    <option value="20">fast</option></select></label>
+  <span id="status" class="muted"></span>
+</div>
+
+<h2>Reward lost so far (lower is better)</h2>
+<div class="legend">
+  <span><i class="key" style="background:var(--ours)"></i>Our agent</span>
+  <span><i class="key" style="background:var(--base)"></i>No adaptation</span>
+  <span>┆ real change</span><span>▼ change the agent detected</span>
+</div>
+<svg id="chart" viewBox="0 0 860 300" role="img" aria-label="Cumulative regret over time"></svg>
+<div id="tip" class="muted">Point at the chart to read values.</div>
+
+<h2>What our agent believes</h2>
+<table><thead><tr><th>Choice</th><th>True average (hidden from the agent)</th>
+<th>Agent's estimate</th><th></th></tr></thead><tbody id="arms"></tbody></table>
+
+<h2>Why it thinks the world changed</h2>
+<ul id="log"></ul>
+
+<script>
+const $ = id => document.getElementById(id);
+const W = 860, H = 300, L = 44, R = 70, T = 10, B = 24;
+let state = null, playing = false, busy = false;
+
+async function call(path, method = "POST") {
+  const response = await fetch(path, { method });
+  state = await response.json();
+  draw();
+}
+
+const x = t => L + (W - L - R) * t / Math.max(200, state.step);
+const top_ = () => Math.max(50, ...state.ours.slice(-1), ...state.baseline.slice(-1));
+const y = v => H - B - (H - T - B) * v / top_();
+
+function line(values, color) {
+  const points = values.map((v, i) => `${x(i + 1).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  return `<polyline points="${points}" fill="none" stroke="var(${color})" stroke-width="2"/>`;
+}
+
+function draw() {
+  let svg = "";
+  for (let i = 0; i <= 4; i++) {
+    const v = top_() * i / 4;
+    svg += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/>
+            <text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v.toFixed(0)}</text>`;
+  }
+  for (const c of state.changes)
+    svg += `<line x1="${x(c)}" x2="${x(c)}" y1="${T}" y2="${H - B}" stroke="var(--muted)" stroke-dasharray="4 4"/>`;
+  svg += line(state.baseline, "--base") + line(state.ours, "--ours");
+  for (const d of state.detections)
+    svg += `<text x="${x(d + 1)}" y="${y(state.ours[d]) - 6}" text-anchor="middle" style="fill:var(--ours)">▼</text>`;
+  if (state.step) for (const values of [state.ours, state.baseline]) {
+    const v = values[values.length - 1];
+    svg += `<text x="${x(state.step) + 6}" y="${y(v) + 4}" style="fill:var(--ink)">${v.toFixed(0)}</text>`;
+  }
+  svg += `<text x="${L}" y="${H - 4}">step 0</text>
+          <text x="${W - R}" y="${H - 4}" text-anchor="end">step ${Math.max(200, state.step)}</text>
+          <line id="cross" y1="${T}" y2="${H - B}" stroke="var(--muted)" visibility="hidden"/>`;
+  $("chart").innerHTML = svg;
+
+  const best = state.true.indexOf(Math.max(...state.true));
+  $("arms").innerHTML = state.true.map((mean, i) => `<tr>
+    <td>${i + 1}${i === best ? " (best)" : ""}</td>
+    <td><span class="bar" style="width:${mean * 120}px"></span>${mean.toFixed(2)}</td>
+    <td>${state.known[i] ? state.estimate[i].toFixed(2) : "not tried"}</td>
+    <td>${i === state.arm ? "← just picked" : ""}</td></tr>`).join("");
+  $("log").innerHTML = state.log.length
+    ? state.log.slice().reverse().map(e => `<li>Step ${e.step}: ${e.message.replace(/arm (\d+)/g, (_, a) => "choice " + (+a + 1))}</li>`).join("")
+    : "<li class='muted'>No change detected yet.</li>";
+  $("status").textContent = `Step ${state.step}` + (state.step >= state.max_steps ? " (finished)" : "");
+}
+
+$("chart").addEventListener("pointermove", event => {
+  const box = $("chart").getBoundingClientRect();
+  const px = (event.clientX - box.left) * W / box.width;
+  const t = Math.round((px - L) / (W - L - R) * Math.max(200, state.step));
+  if (t < 1 || t > state.step) return;
+  const cross = $("cross");
+  cross.setAttribute("x1", x(t)); cross.setAttribute("x2", x(t)); cross.setAttribute("visibility", "visible");
+  $("tip").textContent = `Step ${t}: our agent ${state.ours[t - 1].toFixed(0)}, no adaptation ${state.baseline[t - 1].toFixed(0)}`;
+});
+
+async function loop() {
+  if (playing && !busy) {
+    busy = true;
+    await call("/step?" + $("speed").value);
+    busy = false;
+    if (state.step >= state.max_steps) toggle(false);
+  }
+  setTimeout(loop, 100);
+}
+function toggle(on) { playing = on; $("play").textContent = on ? "Pause" : "Play"; }
+$("play").onclick = () => toggle(!playing);
+$("change").onclick = () => call("/change");
+$("reset").onclick = () => { toggle(false); call("/reset"); };
+call("/state", "GET").then(loop);
+</script>
+</body>
+</html>
