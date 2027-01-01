@@ -75,6 +75,10 @@ Fix the weaknesses found in review, one step at a time:
 **12.2 result** (100 test episodes): uneven-noise false alarms 11.85 to 0.78 and regret 510 to 368.
 The other scenarios stayed within noise, except win/lose, slightly worse (103 to 109).
 
+**12.3 result** (100 test episodes): 50-arm regret 962 to 837, 10-arm 391 to 340, stationary 95 to
+70; 3 and 5 arms held steady. Only partly met: 50 arms is still not clearly better than the
+baseline (884).
+
 Then, if there is time:
 - Try it on a real problem, such as choosing between ads, prices or service providers.
 - Package it for `pip install`, with automated tests on every push.
