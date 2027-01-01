@@ -13,19 +13,11 @@ an uncertainty index and Thompson Sampling. Rechecking unused arms is optional a
 | Win/lose rewards | 50 arms: not clearly better than the baseline |
 | Arms with different noise levels | An unused arm improving unseen (unless recheck is on) |
 
-## Next
-
-| # | Task | Done when |
-|---|---|---|
-| 1 | **Compare:** add discounted UCB and sliding-window UCB | Both are in the results |
-| 2 | **Test:** add automated tests | They pass on every push |
-| 3 | **Document:** new results table, chart and sample log in the README | Every number matches the code |
-| 4 | **Demo:** a page where you trigger a change and watch the agent recover | It runs from one command |
-
-## Later
+## Next ideas
 
 | Idea | Done when |
 |---|---|
+| Match discounted UCB with frequent changes and small gaps | No worse in those scenarios, no loss elsewhere |
 | Catch more changes when gaps are small | Detection rises without more false alarms or regret |
 | Do better with many arms | 50 arms clearly beats the baseline |
 | Handle gradual drift, changing noise and extreme rewards | Each has a scenario the agent handles well |
@@ -46,6 +38,10 @@ an uncertainty index and Thompson Sampling. Rechecking unused arms is optional a
 | Noise estimated per arm | Uneven-noise false alarms 11.85 to 0.78 per episode |
 | No forced retry of every arm | 50-arm regret 962 to 837, 10-arm 391 to 340 |
 | Velocity and uncertainty ablation | Small effect either way (0.6% of regret on average), both kept |
+| Comparison with UCB methods | Agent wins on large gaps, many arms and no changes; discounted UCB wins on several others |
+| Tests and CI | `tests/`, run on every push |
+| Documentation | README with results, chart and sample log |
+| Live demo | `python demo.py` |
 
 Results are from 100 test episodes, each measured when that change was made.
 
