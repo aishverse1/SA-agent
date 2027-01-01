@@ -9,6 +9,8 @@ MAX_NOISE_EVIDENCE = 500.0
 # An arm's own noise estimate is blended with the shared one, which is worth
 # this many observations.
 NOISE_PRIOR = 5.0
+# Repeat pulls needed before the noise estimate is used (fewer with fewer arms).
+NOISE_WARMUP = 5
 
 
 class ThompsonPolicy:
@@ -17,9 +19,9 @@ class ThompsonPolicy:
     Normal-Inverse-Gamma model). Each arm's variance is pulled towards the
     variance pooled over all arms until it has enough data of its own.
 
-    `evidence` is how many observations each arm's estimate is worth. An arm with
-    less than one observation's worth is always pulled next, so every arm gets
-    tried at the start, after a reset, and once its estimate has gone stale.
+    `evidence` is how many observations each arm's estimate is worth. A little
+    known arm (untried, reset or stale) is judged by how arms usually pay, so
+    with many arms the agent does not have to try every one again.
     """
 
     def __init__(self, n_arms, memory, carry_over):
@@ -45,26 +47,43 @@ class ThompsonPolicy:
         return np.sqrt((self.arm_ss[arm] + NOISE_PRIOR * pooled)
                        / (self.arm_dof[arm] + NOISE_PRIOR))
 
+    @property
+    def noise_ready(self):
+        return self.noise_dof >= min(self.n_arms, NOISE_WARMUP)
+
     def choose(self, rng, exploration=1.0, recheck=None):
         """`exploration` > 1 widens every arm's posterior for this choice. `recheck`
         may replace the draws of arms that could have changed unseen."""
-        # Until there is a noise estimate, a second look at each arm is needed.
-        needed = 1.0 if self.noise_dof >= self.n_arms else 2.0
-        starved = np.flatnonzero(self.evidence < needed)
-        if len(starved):
-            return int(starved[np.argmin(self.evidence[starved])])
+        if not self.noise_ready or self.noise_ss == 0:
+            # Pull an arm twice to learn the noise, then move to the next.
+            once = np.flatnonzero((self.evidence > 0) & (self.evidence < 2))
+            return int(once[0]) if len(once) else int(np.argmin(self.evidence))
         # Each arm's own scale, with the uncertainty of the pooled estimate: using
         # each arm's few observations for that too would add exploration.
         variance = self.arm_std() ** 2 * self.noise_dof / rng.chisquare(self.noise_dof)
-        std = exploration * np.sqrt(variance / self.evidence)
-        draws = rng.normal(self.mean, std)
+        mean, evidence = self._with_prior(variance)
+        draws = rng.normal(mean, exploration * np.sqrt(variance / evidence))
         if recheck is not None:
             draws = recheck.redraw(draws, self, rng)
         return int(np.argmax(draws))
 
+    def _with_prior(self, variance):
+        """Shrink each estimate towards the typical arm, by as much as it is
+        uncertain. The spread between arms is estimated from the arms tried."""
+        seen = self.evidence > 0
+        means = self.mean[seen]
+        centre = means.mean()
+        error = np.mean(variance[seen] / np.maximum(self.evidence[seen], 1))
+        spread = max(means.var() - error, self.noise_std ** 2 / 4)
+        if spread == 0:
+            return self.mean, np.maximum(self.evidence, 1)
+        weight = variance / spread
+        evidence = self.evidence + weight
+        return (self.evidence * self.mean + weight * centre) / evidence, evidence
+
     def standardize(self, arm, reward):
         """Gap between reward and estimate in noise units, or None if unknown."""
-        if self.noise_dof < self.n_arms or self.evidence[arm] <= 0:
+        if not self.noise_ready or self.evidence[arm] <= 0:
             return None
         spread = float(self.arm_std(arm)) * math.sqrt(1.0 + 1.0 / self.evidence[arm])
         gap = reward - self.mean[arm]
